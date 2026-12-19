@@ -476,7 +476,7 @@ function templatePlans(){
 function defaultState(){
   return {
     v:1,
-    settings:{ bw:null, rest:DEFAULT_REST, onboarded:false },
+    settings:{ bw:null, rest:DEFAULT_REST, onboarded:false, widgetSync:false },
     custom:[],          // eigene Übungen {id,name,p,s,bw,deleted}
     plans:templatePlans(),
     workouts:[],        // abgeschlossene Trainings
@@ -512,7 +512,7 @@ function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 300);
 const ui = {
   tab:'training', bodyView:'front', histOpen:new Set(),
   calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  chartEx:null, pickQ:'', pickFilter:'all', picker:null, planDraft:null, customDraft:null,
+  chartEx:null, pickQ:'', pickFilter:'all', picker:null, planDraft:null, customDraft:null, pendingWidgetSync:false,
 };
 
 
@@ -1197,6 +1197,7 @@ async function finishWorkout(){
     if(prev && best > prev.e1rm + 0.01 && !wk.prs.includes(e.exId)){ wk.prs.push(e.exId); prList.push({ ex, best, diff:best - prev.e1rm }); }
   }
   S.workouts.push(wk);
+  ui.pendingWidgetSync = !!S.settings.widgetSync; // nach dem Schließen der Zusammenfassung ans Widget senden
   S.active = null;
   save();
 
@@ -1421,6 +1422,11 @@ function openSettings(){
     <label class="lbl">Standard-Pausenzeit</label>
     <div class="chips" style="flex-wrap:wrap">${[60, 90, 120, 150, 180, 240].map(s => `<button class="chip ${S.settings.rest === s ? 'on' : ''}" data-action="set-rest" data-s="${s}">${fmtDur(s * 1000)}</button>`).join('')}</div>
     <button class="btn" style="margin-top:20px" data-action="ranktest">🎯 Rang-Test bearbeiten</button>
+    <div class="section-t">Homescreen-Widget</div>
+    <div class="toggle press" data-action="widget-toggle" style="margin-top:0"><div><div class="li-t">Nach dem Training senden</div>
+      <div class="li-s">Übergibt deine Trainingstage an den Kurzbefehl „${WIDGET_SHORTCUT}“</div></div><span class="switch ${S.settings.widgetSync ? 'on' : ''}"></span></div>
+    <button class="btn" style="margin-top:10px" data-action="widget-sync">Jetzt ans Widget senden</button>
+    <div class="small dim" style="margin:6px 2px 0">Zuerst den Kurzbefehl einrichten (siehe widget/ANLEITUNG.md), sonst meldet iOS „Kurzbefehl nicht gefunden“.</div>
     <div class="section-t">Daten</div>
     <div class="row"><button class="btn" data-action="export">Export</button><button class="btn" data-action="import">Import</button></div>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none">
@@ -1450,6 +1456,21 @@ function importData(file){
     }catch(e){ toast('Datei konnte nicht gelesen werden'); }
   };
   rd.readAsText(file);
+}
+
+
+/* ---------- Homescreen-Widget ----------
+ * Ein Widget kann den Safari-Speicher (localStorage) nicht lesen. Deshalb übergibt die App
+ * ihre Trainingstage per URL an einen Kurzbefehl, der sie als gym.json in den
+ * Scriptable-Ordner (iCloud Drive) speichert. Das Scriptable-Widget liest diese Datei.
+ */
+const WIDGET_SHORTCUT = 'IronRank Sync';   // Name des Kurzbefehls – muss exakt übereinstimmen
+const isoDay = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function syncWidget(){
+  const since = Date.now() - 56 * 86400000; // letzte 8 Wochen reichen
+  const days = [...new Set(S.workouts.filter(w => w.start >= since).map(w => isoDay(w.start)))].sort();
+  const payload = JSON.stringify({ v:1, days, updated:new Date().toISOString() });
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(WIDGET_SHORTCUT)}&input=text&text=${encodeURIComponent(payload)}`;
 }
 
 
@@ -1520,7 +1541,10 @@ function saveRankTest(){
 const ACTIONS = {
   'tab': d => { ui.tab = d.tab; render(true); },
   'settings': () => openSettings(),
-  'sheet-close': () => closeSheet(),
+  'sheet-close': () => {
+    closeSheet();
+    if(!sheets.length && ui.pendingWidgetSync){ ui.pendingWidgetSync = false; setTimeout(syncWidget, 350); }
+  },
 
   // Training
   'start-empty': () => startWorkout(defaultWorkoutName()),
@@ -1600,6 +1624,8 @@ const ACTIONS = {
 
   // Einstellungen
   'set-rest': d => { S.settings.rest = +d.s; save(); refreshSheet(); },
+  'widget-toggle': () => { S.settings.widgetSync = !S.settings.widgetSync; save(); refreshSheet(); },
+  'widget-sync': () => syncWidget(),
   'ranktest': () => { closeAllSheets(); openOnboarding(true); },
   'export': () => exportData(),
   'import': () => { const f = $('#importFile'); f.value = ''; f.onchange = () => f.files[0] && importData(f.files[0]); f.click(); },
