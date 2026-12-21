@@ -331,6 +331,8 @@ const MUSCLES = {
   hamstrings: { name:'Beinbeuger' },
   glutes:     { name:'Gesäß' },
   calves:     { name:'Waden' },
+  adductors:  { name:'Adduktoren' },
+  abductors:  { name:'Abduktoren' },
 };
 const MUSCLE_IDS = Object.keys(MUSCLES);
 
@@ -346,19 +348,20 @@ const RANK_THRESHOLDS = {
   bench:      [0.50, 0.75, 1.00, 1.25, 1.50, 1.75],
   incline:    [0.40, 0.60, 0.80, 1.00, 1.25, 1.45],
   dbbench:    [0.18, 0.28, 0.38, 0.48, 0.58, 0.68],
-  chestpress: [0.45, 0.70, 0.95, 1.20, 1.45, 1.70],
-  fly:        [0.20, 0.35, 0.50, 0.65, 0.80, 0.95],
+  chestpress: [0.55, 0.80, 1.05, 1.30, 1.60, 1.90],
+  fly:        [0.40, 0.60, 0.80, 1.00, 1.25, 1.50],
   // Schultern
   ohp:        [0.35, 0.50, 0.65, 0.80, 0.95, 1.10],
   dbohp:      [0.14, 0.21, 0.29, 0.37, 0.45, 0.53],
   lateral:    [0.05, 0.09, 0.13, 0.17, 0.21, 0.26],
-  facepull:   [0.15, 0.25, 0.35, 0.45, 0.55, 0.65],
-  revfly:     [0.12, 0.20, 0.30, 0.40, 0.50, 0.60],
+  facepull:   [0.25, 0.38, 0.52, 0.66, 0.80, 0.95],
+  revfly:     [0.20, 0.32, 0.45, 0.60, 0.75, 0.90],
   // Arme
   bbcurl:     [0.25, 0.40, 0.55, 0.70, 0.85, 1.00],
   dbcurl:     [0.10, 0.16, 0.23, 0.30, 0.37, 0.45],
   hammer:     [0.11, 0.18, 0.25, 0.32, 0.40, 0.48],
-  pushdown:   [0.25, 0.40, 0.55, 0.70, 0.85, 1.00],
+  pushdown:   [0.35, 0.50, 0.70, 0.90, 1.10, 1.30],
+  pushdown1:  [0.14, 0.21, 0.29, 0.37, 0.46, 0.55],   // einarmig, pro Hand
   skull:      [0.20, 0.30, 0.45, 0.60, 0.75, 0.90],
   cgbench:    [0.40, 0.60, 0.85, 1.05, 1.30, 1.50],
   dips:       [1.00, 1.20, 1.40, 1.65, 1.90, 2.15],   // KG + Zusatzgewicht
@@ -368,7 +371,7 @@ const RANK_THRESHOLDS = {
   latpull:    [0.45, 0.65, 0.85, 1.05, 1.25, 1.45],
   bbrow:      [0.45, 0.65, 0.85, 1.05, 1.25, 1.45],
   dbrow:      [0.22, 0.34, 0.46, 0.60, 0.74, 0.88],
-  cablerow:   [0.45, 0.65, 0.85, 1.05, 1.25, 1.45],
+  cablerow:   [0.55, 0.75, 0.95, 1.15, 1.40, 1.65],
   shrug:      [0.60, 0.90, 1.20, 1.50, 1.80, 2.10],
   deadlift:   [0.80, 1.15, 1.50, 1.85, 2.20, 2.60],
   hyperext:   [0.05, 0.15, 0.25, 0.40, 0.55, 0.70],   // nur Zusatzgewicht
@@ -376,17 +379,26 @@ const RANK_THRESHOLDS = {
   squat:      [0.70, 1.00, 1.35, 1.70, 2.00, 2.35],
   frontsquat: [0.55, 0.80, 1.10, 1.40, 1.65, 1.90],
   legpress:   [1.00, 1.50, 2.00, 2.50, 3.00, 3.50],
-  legext:     [0.35, 0.55, 0.75, 0.95, 1.15, 1.35],
+  legext:     [0.50, 0.75, 1.00, 1.25, 1.50, 1.80],
   lunge:      [0.40, 0.60, 0.80, 1.00, 1.20, 1.40],
   rdl:        [0.60, 0.90, 1.20, 1.50, 1.75, 2.00],
-  legcurl:    [0.30, 0.45, 0.60, 0.75, 0.90, 1.05],
+  legcurl:    [0.40, 0.60, 0.80, 1.00, 1.20, 1.45],
   hipthrust:  [0.75, 1.10, 1.50, 1.90, 2.30, 2.70],
   calfstand:  [0.50, 0.80, 1.10, 1.40, 1.70, 2.00],
   calfseat:   [0.30, 0.50, 0.70, 0.90, 1.10, 1.30],
   // Bauch
-  cablecrunch:[0.30, 0.50, 0.70, 0.90, 1.10, 1.30],
-  abmachine:  [0.30, 0.50, 0.70, 0.90, 1.10, 1.30],
+  cablecrunch:[0.45, 0.65, 0.85, 1.05, 1.30, 1.55],
+  abmachine:  [0.45, 0.65, 0.85, 1.05, 1.30, 1.55],
+  // Hüfte
+  adduction:  [0.45, 0.65, 0.90, 1.15, 1.40, 1.70],
+  abduction:  [0.45, 0.65, 0.90, 1.15, 1.40, 1.70],
 };
+
+/**
+ * Globaler Schwierigkeitsfaktor: Alle Schwellen oben werden damit multipliziert.
+ * 1.0 = Werte wie eingetragen, 1.1 = alle Ränge 10 % schwerer.
+ */
+const RANK_DIFFICULTY = 1.1;
 
 /** Standard-Schwellen für EIGENE Übungen, je nach primärer Muskelgruppe. */
 const CUSTOM_THRESHOLDS = {
@@ -396,6 +408,7 @@ const CUSTOM_THRESHOLDS = {
   upperback:[0.45,0.65,0.85,1.05,1.25,1.45], lowerback:[0.40,0.60,0.80,1.00,1.20,1.40],
   quads:[0.60,0.90,1.20,1.50,1.80,2.10], hamstrings:[0.35,0.50,0.70,0.90,1.10,1.30],
   glutes:[0.60,0.90,1.20,1.50,1.80,2.10], calves:[0.40,0.65,0.90,1.15,1.40,1.65],
+  adductors:[0.45,0.65,0.90,1.15,1.40,1.70], abductors:[0.45,0.65,0.90,1.15,1.40,1.70],
 };
 
 /**
@@ -417,6 +430,7 @@ const BUILTIN_EXERCISES = [
   { id:'dbcurl',     name:'KH-Curls (pro Hand)',             p:'biceps',     s:['forearms'] },
   { id:'hammer',     name:'Hammer Curls (pro Hand)',         p:'biceps',     s:['forearms'] },
   { id:'pushdown',   name:'Trizepsdrücken am Kabel',         p:'triceps',    s:[] },
+  { id:'pushdown1',  name:'Trizepsdrücken einarmig (pro Hand)', p:'triceps', s:[] },
   { id:'skull',      name:'SZ-Stirndrücken',                 p:'triceps',    s:[] },
   { id:'cgbench',    name:'Enges Bankdrücken',               p:'triceps',    s:['chest'] },
   { id:'dips',       name:'Dips (Zusatzgewicht)',            p:'triceps',    s:['chest','shoulders'], bw:true },
@@ -429,7 +443,7 @@ const BUILTIN_EXERCISES = [
   { id:'shrug',      name:'Shrugs (LH)',                     p:'upperback',  s:['forearms'] },
   { id:'deadlift',   name:'Kreuzheben',                      p:'lowerback',  s:['hamstrings','glutes','upperback','forearms'] },
   { id:'hyperext',   name:'Hyperextensions (Zusatzgewicht)', p:'lowerback',  s:['glutes','hamstrings'] },
-  { id:'squat',      name:'Kniebeugen',                      p:'quads',      s:['glutes','lowerback'] },
+  { id:'squat',      name:'Kniebeugen',                      p:'quads',      s:['glutes','lowerback','adductors'] },
   { id:'frontsquat', name:'Frontkniebeugen',                 p:'quads',      s:['glutes','abs'] },
   { id:'legpress',   name:'Beinpresse',                      p:'quads',      s:['glutes'] },
   { id:'legext',     name:'Beinstrecker',                    p:'quads',      s:[] },
@@ -439,6 +453,8 @@ const BUILTIN_EXERCISES = [
   { id:'hipthrust',  name:'Hip Thrust',                      p:'glutes',     s:['hamstrings'] },
   { id:'calfstand',  name:'Wadenheben stehend',              p:'calves',     s:[] },
   { id:'calfseat',   name:'Wadenheben sitzend',              p:'calves',     s:[] },
+  { id:'adduction',  name:'Adduktorenmaschine',              p:'adductors',  s:[] },
+  { id:'abduction',  name:'Abduktorenmaschine',              p:'abductors',  s:['glutes'] },
   { id:'cablecrunch',name:'Kabel-Crunches',                  p:'abs',        s:[] },
   { id:'abmachine',  name:'Bauchmaschine',                   p:'abs',        s:[] },
 ];
@@ -446,7 +462,7 @@ const BUILTIN_EXERCISES = [
 /** Referenz-Übung je Muskelgruppe (für "Für Gold brauchst du …", wenn noch nichts geloggt ist). */
 const KEY_EXERCISE = {
   chest:'bench', shoulders:'ohp', biceps:'bbcurl', triceps:'pushdown', forearms:'wristcurl', abs:'cablecrunch',
-  upperback:'bbrow', lowerback:'deadlift', quads:'squat', hamstrings:'rdl', glutes:'hipthrust', calves:'calfstand',
+  upperback:'bbrow', lowerback:'deadlift', quads:'squat', hamstrings:'rdl', glutes:'hipthrust', calves:'calfstand', adductors:'adduction', abductors:'abduction',
 };
 
 /** Übungen im Rang-Test beim Onboarding. */
@@ -547,7 +563,7 @@ function getEx(id){
   return BUILTIN_MAP[id] || S.custom.find(c => c.id === id) || { id, name:'Unbekannte Übung', p:'chest', s:[], missing:true };
 }
 const allExercises = () => [...BUILTIN_EXERCISES, ...S.custom.filter(c => !c.deleted)];
-const thresholdsOf = ex => RANK_THRESHOLDS[ex.id] || CUSTOM_THRESHOLDS[ex.p] || CUSTOM_THRESHOLDS.chest;
+const thresholdsOf = ex => (RANK_THRESHOLDS[ex.id] || CUSTOM_THRESHOLDS[ex.p] || CUSTOM_THRESHOLDS.chest).map(t => t * RANK_DIFFICULTY);
 const bw = () => S.settings.bw || 75;
 /** Effektive Last: bei Körpergewichtsübungen KG + Zusatz. */
 const loadOf = (ex, w) => ex.bw ? bw() + (w || 0) : (w || 0);
@@ -731,7 +747,9 @@ const BODY = {
     biceps:['M51 138 C46 150 44 164 46 180 C50 184 56 184 59 180 C62 166 64 150 64 136 C60 132 54 132 51 138 Z'],
     forearms:['M45 192 C40 208 36 228 35 250 C38 254 42 254 45 252 C50 234 55 214 58 194 C54 188 48 188 45 192 Z'],
     abs:['M98 140 L86 140 C84 160 84 190 86 212 C90 226 94 234 98 238 Z','M82 141 C76 147 72 157 71 171 C71 187 73 203 76 215 C78 219 82 215 83 209 C81 187 80 163 82 141 Z'],
-    quads:['M77 236 C70 254 67 280 68 304 C69 322 72 336 76 344 C82 348 88 346 92 340 C96 316 97 290 96 262 C94 252 88 242 77 236 Z'],
+    quads:['M79 240 C73 256 70 280 70 304 C70 322 72 336 76 344 C82 348 88 346 91 340 C91 322 88 300 86 284 C85 268 88 256 95 248 C90 243 85 240 79 240 Z'],
+    adductors:['M98 254 C93 260 89 272 89 286 C90 302 92 316 93 330 C96 308 98 286 98 266 Z'],
+    abductors:['M74 224 C69 232 66 244 66 258 C66 266 67 272 68 276 C70 262 73 250 79 240 Z'],
     calves:['M71 362 C67 378 67 398 71 416 L80 416 C84 398 86 380 86 362 C82 356 74 356 71 362 Z'],
   },
   back:{
@@ -740,8 +758,10 @@ const BODY = {
     triceps:['M51 136 C46 150 44 166 46 180 C50 184 56 184 59 180 C63 166 65 150 65 136 C60 130 54 130 51 136 Z'],
     forearms:['M45 192 C40 208 36 228 35 250 C38 254 42 254 45 252 C50 234 55 214 58 194 C54 188 48 188 45 192 Z'],
     lowerback:['M98 190 L90 188 C86 198 85 210 87 224 L98 226 Z'],
-    glutes:['M98 230 C86 228 76 234 72 246 C69 258 72 272 82 278 C90 282 96 278 98 272 Z'],
-    hamstrings:['M72 284 C68 300 68 320 72 338 C78 344 88 344 93 338 C96 320 97 300 96 284 C88 288 80 288 72 284 Z'],
+    glutes:['M98 232 C88 230 80 236 76 246 C73 258 75 272 84 278 C91 282 96 278 98 272 Z'],
+    abductors:['M76 222 C70 226 67 234 67 244 C67 250 69 254 71 256 C72 246 76 238 84 232 C82 228 80 224 76 222 Z'],
+    adductors:['M98 282 C95 284 94 290 94 300 C94 314 95 326 96 334 C97 318 98 300 98 290 Z'],
+    hamstrings:['M72 284 C68 300 68 320 72 338 C78 344 86 344 90 338 C92 320 92 300 91 286 C84 289 78 288 72 284 Z'],
     calves:['M71 354 C65 368 65 388 70 402 C74 410 82 410 85 402 C89 388 89 370 86 356 C82 350 75 350 71 354 Z'],
   },
 };
@@ -927,7 +947,7 @@ function viewBody(){
   html += `<div class="card overall" style="--glow:${RANKS[oi].color}33">${badge(oi, 76)}<div class="grow">
     <div class="t1">Gesamtrang</div><div class="t2" style="color:${RANKS[oi].color}">${RANKS[oi].name}</div>
     ${oi < RANKS.length - 1 ? `<div class="bar" style="margin-top:6px"><i style="width:${rankFrac(st.overall)*100}%"></i></div>
-    <div class="small muted" style="margin-top:4px">Ø aus 12 Muskelgruppen · ${Math.round(rankFrac(st.overall)*100)} % bis ${RANKS[oi+1].name}</div>` : '<div class="small muted">Elite – Respekt! 👑</div>'}
+    <div class="small muted" style="margin-top:4px">Ø aus ${MUSCLE_IDS.length} Muskelgruppen · ${Math.round(rankFrac(st.overall)*100)} % bis ${RANKS[oi+1].name}</div>` : '<div class="small muted">Elite – Respekt! 👑</div>'}
     </div></div>`;
   html += `<div class="seg"><button class="${ui.bodyView === 'front' ? 'on' : ''}" data-action="body-view" data-v="front">Vorne</button>
     <button class="${ui.bodyView === 'back' ? 'on' : ''}" data-action="body-view" data-v="back">Hinten</button></div>`;
