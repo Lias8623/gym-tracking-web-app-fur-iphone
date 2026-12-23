@@ -361,7 +361,7 @@ const RANK_THRESHOLDS = {
   dbcurl:     [0.10, 0.16, 0.23, 0.30, 0.37, 0.45],
   hammer:     [0.11, 0.18, 0.25, 0.32, 0.40, 0.48],
   pushdown:   [0.35, 0.50, 0.70, 0.90, 1.10, 1.30],
-  pushdown1:  [0.14, 0.21, 0.29, 0.37, 0.46, 0.55],   // einarmig, pro Hand
+  pushdown1:  [0.10, 0.15, 0.21, 0.27, 0.33, 0.40],   // einarmig, pro Hand (ca. 30 % der beidarmigen Werte)
   skull:      [0.20, 0.30, 0.45, 0.60, 0.75, 0.90],
   cgbench:    [0.40, 0.60, 0.85, 1.05, 1.30, 1.50],
   dips:       [1.00, 1.20, 1.40, 1.65, 1.90, 2.15],   // KG + Zusatzgewicht
@@ -384,14 +384,23 @@ const RANK_THRESHOLDS = {
   rdl:        [0.60, 0.90, 1.20, 1.50, 1.75, 2.00],
   legcurl:    [0.40, 0.60, 0.80, 1.00, 1.20, 1.45],
   hipthrust:  [0.75, 1.10, 1.50, 1.90, 2.30, 2.70],
-  calfstand:  [0.50, 0.80, 1.10, 1.40, 1.70, 2.00],
-  calfseat:   [0.30, 0.50, 0.70, 0.90, 1.10, 1.30],
+  calfstand:  [0.30, 0.50, 0.70, 0.95, 1.20, 1.50],
+  calfseat:   [0.20, 0.33, 0.47, 0.62, 0.78, 0.95],
   // Bauch
-  cablecrunch:[0.45, 0.65, 0.85, 1.05, 1.30, 1.55],
-  abmachine:  [0.45, 0.65, 0.85, 1.05, 1.30, 1.55],
+  cablecrunch:[0.25, 0.35, 0.48, 0.62, 0.78, 0.95],
+  // abmachine: siehe ABSOLUTE_THRESHOLDS (Gewichtsstapel geht nur bis ca. 22 kg)
   // Hüfte
   adduction:  [0.45, 0.65, 0.90, 1.15, 1.40, 1.70],
   abduction:  [0.45, 0.65, 0.90, 1.15, 1.40, 1.70],
+};
+
+/**
+ * FESTE Schwellen in kg (geschätztes 1RM), unabhängig vom Körpergewicht.
+ * Für Maschinen mit kleinem Gewichtsstapel: Die Bauchmaschine geht nur bis ca. 22 kg,
+ * Elite = 22 kg × 20 Wdh. Der Schwierigkeitsfaktor gilt hier NICHT.
+ */
+const ABSOLUTE_THRESHOLDS = {
+  abmachine:  [12, 17, 22, 27, 32, 36],
 };
 
 /**
@@ -404,10 +413,10 @@ const RANK_DIFFICULTY = 1.1;
 const CUSTOM_THRESHOLDS = {
   chest:[0.40,0.60,0.80,1.00,1.20,1.40], shoulders:[0.20,0.30,0.40,0.50,0.60,0.70],
   biceps:[0.20,0.30,0.42,0.55,0.68,0.80], triceps:[0.25,0.40,0.55,0.70,0.85,1.00],
-  forearms:[0.15,0.25,0.35,0.45,0.55,0.65], abs:[0.30,0.50,0.70,0.90,1.10,1.30],
+  forearms:[0.15,0.25,0.35,0.45,0.55,0.65], abs:[0.25,0.35,0.48,0.62,0.78,0.95],
   upperback:[0.45,0.65,0.85,1.05,1.25,1.45], lowerback:[0.40,0.60,0.80,1.00,1.20,1.40],
   quads:[0.60,0.90,1.20,1.50,1.80,2.10], hamstrings:[0.35,0.50,0.70,0.90,1.10,1.30],
-  glutes:[0.60,0.90,1.20,1.50,1.80,2.10], calves:[0.40,0.65,0.90,1.15,1.40,1.65],
+  glutes:[0.60,0.90,1.20,1.50,1.80,2.10], calves:[0.30,0.50,0.70,0.95,1.20,1.50],
   adductors:[0.45,0.65,0.90,1.15,1.40,1.70], abductors:[0.45,0.65,0.90,1.15,1.40,1.70],
 };
 
@@ -528,7 +537,7 @@ function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 300);
 const ui = {
   tab:'training', bodyView:'front', histOpen:new Set(),
   calMonth:new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  chartEx:null, pickQ:'', pickFilter:'all', picker:null, planDraft:null, customDraft:null, pendingWidgetSync:false,
+  chartEx:null, chartMode:'w', pickQ:'', pickFilter:'all', picker:null, planDraft:null, customDraft:null, pendingWidgetSync:false,
 };
 
 
@@ -563,7 +572,11 @@ function getEx(id){
   return BUILTIN_MAP[id] || S.custom.find(c => c.id === id) || { id, name:'Unbekannte Übung', p:'chest', s:[], missing:true };
 }
 const allExercises = () => [...BUILTIN_EXERCISES, ...S.custom.filter(c => !c.deleted)];
-const thresholdsOf = ex => (RANK_THRESHOLDS[ex.id] || CUSTOM_THRESHOLDS[ex.p] || CUSTOM_THRESHOLDS.chest).map(t => t * RANK_DIFFICULTY);
+/** Rang-Schwellen einer Übung als geschätztes 1RM in kg (für das aktuelle Körpergewicht). */
+function thresholdsKg(ex){
+  if(ABSOLUTE_THRESHOLDS[ex.id]) return ABSOLUTE_THRESHOLDS[ex.id];
+  return (RANK_THRESHOLDS[ex.id] || CUSTOM_THRESHOLDS[ex.p] || CUSTOM_THRESHOLDS.chest).map(t => t * RANK_DIFFICULTY * bw());
+}
 const bw = () => S.settings.bw || 75;
 /** Effektive Last: bei Körpergewichtsübungen KG + Zusatz. */
 const loadOf = (ex, w) => ex.bw ? bw() + (w || 0) : (w || 0);
@@ -645,11 +658,11 @@ function bestsFrom(records){
  */
 function scoreFor(ex, e1rmVal){
   if(!(e1rmVal > 0)) return 0;
-  const th = thresholdsOf(ex), ratio = e1rmVal / bw();
-  const idx = th.filter(t => ratio >= t).length;
+  const th = thresholdsKg(ex);
+  const idx = th.filter(t => e1rmVal >= t).length;
   if(idx >= th.length) return th.length;
   const prev = idx === 0 ? 0 : th[idx-1], next = th[idx];
-  return idx + clamp((ratio - prev) / (next - prev), 0, 0.999);
+  return idx + clamp((e1rmVal - prev) / (next - prev), 0, 0.999);
 }
 
 /**
@@ -686,15 +699,24 @@ function lastSetsFor(exId){
   return null;
 }
 
-/** Benötigte Last für einen Rang (Index 1–6) bei einer Übung. */
-function neededFor(ex, targetIdx){
-  const th = thresholdsOf(ex);
-  const need1rm = th[targetIdx - 1] * bw();
-  const reps = 5;
-  let one = need1rm, five = need1rm / (1 + reps/30);
-  if(ex.bw){ one -= bw(); five -= bw(); }
-  return { one:roundUp(Math.max(0, one)), five:roundUp(Math.max(0, five)), reps };
+/**
+ * Was man für ein geschätztes 1RM bei einer bestimmten Wiederholungszahl eintragen muss.
+ * Gibt {w, r} zurück. Bei Körpergewichtsübungen, die ohne Zusatzgewicht reichen,
+ * werden stattdessen die nötigen Wiederholungen mit Körpergewicht berechnet.
+ */
+function setFor(ex, target1rm, reps){
+  const r = clamp(Math.round(reps) || 10, 1, 20);
+  let w = r === 1 ? target1rm : target1rm / (1 + r / 30);
+  if(ex.bw){
+    w -= bw();
+    if(w <= 0) return { w:0, r:clamp(Math.ceil(30 * (target1rm / bw() - 1)), 1, 20) };
+  }
+  return { w:roundUp(Math.max(0, w)), r };
 }
+/** Wiederholungszahl, in der Ziele angezeigt werden: die vom eigenen Bestsatz, sonst 10. */
+const repsOf = best => best ? clamp(best.r, 1, 20) : 10;
+/** Satz für den Rang targetIdx (1–6). */
+const neededFor = (ex, targetIdx, reps) => setFor(ex, thresholdsKg(ex)[targetIdx - 1], reps);
 
 
 /* =====================================================================
@@ -1027,20 +1049,25 @@ function viewProgress(){
   // Diagramm
   const st = currentStats();
   const exIds = Object.keys(st.bests).sort((a, b) => getEx(a).name.localeCompare(getEx(b).name, 'de'));
-  html += `<div class="section-t">Geschätztes 1RM</div>`;
+  html += `<div class="section-t">Fortschritt pro Übung</div>`;
   if(!exIds.length){
     html += `<div class="card">${emptyState('📈', 'Noch keine Daten', 'Sobald du Sätze loggst, siehst du hier deine Kraftkurve.')}</div>`;
   } else {
     if(!exIds.includes(ui.chartEx)) ui.chartEx = exIds.includes('bench') ? 'bench' : exIds[0];
-    const ex = getEx(ui.chartEx), pts = chartPoints(ui.chartEx);
+    const ex = getEx(ui.chartEx), pts = chartPoints(ui.chartEx, ui.chartMode);
     const cur = pts.at(-1)?.v || 0, firstV = pts[0]?.v || 0, best = Math.max(...pts.map(p => p.v));
+    const unit = ex.bw && ui.chartMode === 'w' ? 'kg extra' : 'kg';
     html += `<div class="card"><select class="field" data-field="chartex" aria-label="Übung wählen">${exIds.map(id => `<option value="${id}" ${id === ui.chartEx ? 'selected' : ''}>${esc(getEx(id).name)}</option>`).join('')}</select>
+      <div class="seg" style="margin:10px 0 0"><button class="${ui.chartMode === 'w' ? 'on' : ''}" data-action="chart-mode" data-m="w">Gewicht</button>
+        <button class="${ui.chartMode === 'e' ? 'on' : ''}" data-action="chart-mode" data-m="e">Geschätztes Max</button></div>
       <div class="row" style="margin-top:14px;gap:18px">
-        <div><div class="small muted">Aktuell</div><b style="font-size:20px">${fmtKg(cur)}</b></div>
-        <div><div class="small muted">Bestwert</div><b style="font-size:20px">${fmtKg(best)}</b></div>
+        <div><div class="small muted">Zuletzt</div><b style="font-size:20px">${fmt(cur)} ${unit}</b></div>
+        <div><div class="small muted">Bestwert</div><b style="font-size:20px">${fmt(best)} ${unit}</b></div>
         <div><div class="small muted">Veränderung</div><b style="font-size:20px;color:${cur - firstV >= 0 ? 'var(--ok)' : 'var(--danger)'}">${cur - firstV >= 0 ? '+' : ''}${fmt(cur - firstV)}</b></div>
       </div><div class="chart-box">${lineChart(pts)}</div>
-      <div class="small muted">${pts.length} Datenpunkt${pts.length === 1 ? '' : 'e'} · bester Satz pro Training (Epley)${ex.bw ? ' · inkl. Körpergewicht' : ''}</div></div>`;
+      <div class="small muted">${ui.chartMode === 'w'
+        ? 'Schwerstes Gewicht, das du im jeweiligen Training eingetragen hast.'
+        : `Geschätztes Max = Gewicht, das du ungefähr 1× schaffen würdest. Daraus berechnet die App deine Ränge, damit z. B. 80 kg × 8 und 90 kg × 5 vergleichbar sind.${ex.bw ? ' Inklusive Körpergewicht.' : ''}`}</div></div>`;
   }
 
   // Persönliche Rekorde
@@ -1051,22 +1078,23 @@ function viewProgress(){
     exIds.slice().sort((a, b) => scoreFor(getEx(b), st.bests[b].e1rm) - scoreFor(getEx(a), st.bests[a].e1rm)).forEach(id => {
       const ex = getEx(id), b = st.bests[id], i = rankIdx(scoreFor(ex, b.e1rm));
       html += `<div class="pr-row">${badge(i, 34)}<div class="grow"><div class="li-t">${esc(ex.name)}</div>
-        <div class="li-s">${fmtSet(ex, b.w, b.r)} · ${new Date(b.date).toLocaleDateString('de-DE')}</div></div>
-        <div style="text-align:right"><b>${fmt(b.e1rm)}</b><div class="small muted">kg 1RM</div></div></div>`;
+        <div class="li-s">Bester Satz · ${new Date(b.date).toLocaleDateString('de-DE')}</div></div>
+        <div style="text-align:right"><b>${ex.bw ? (b.w > 0 ? '+' + fmt(b.w) : 'KG') : fmt(b.w)}</b><div class="small muted">${ex.bw && !(b.w > 0) ? '' : 'kg '}× ${b.r}</div></div></div>`;
     });
     html += `</div>`;
   }
   return html;
 }
-function chartPoints(exId){
+/** Datenpunkte fürs Diagramm. mode 'w' = schwerstes eingetragenes Gewicht, 'e' = geschätztes Max (1RM). */
+function chartPoints(exId, mode='w'){
   const ex = getEx(exId), pts = [];
+  const val = s => mode === 'w' ? (s.w || 0) : e1rm(loadOf(ex, s.w), s.r);
   const b = S.baseline[exId];
-  if(b && b.r > 0) pts.push({ t:b.date, v:e1rm(loadOf(ex, b.w), b.r) });
+  if(b && b.r > 0) pts.push({ t:b.date, v:val(b) });
   [...S.workouts].sort((a, c) => a.start - c.start).forEach(wk => {
     const e = wk.ex.filter(x => x.exId === exId);
     if(!e.length) return;
-    const v = Math.max(...e.flatMap(x => x.sets.map(s => e1rm(loadOf(ex, s.w), s.r))));
-    if(v > 0) pts.push({ t:wk.start, v });
+    pts.push({ t:wk.start, v:Math.max(...e.flatMap(x => x.sets.map(val))) });
   });
   return pts.sort((a, c) => a.t - c.t);
 }
@@ -1186,7 +1214,7 @@ function toggleSet(ei, si){
   if(prevBest && val > prevBest.e1rm + 0.01){
     s.pr = true;
     vibrate([60, 40, 60]);
-    toast(`🏆 Neuer PR! ${ex.name}: ${fmt(val)} kg 1RM (+${fmt(val - prevBest.e1rm)})`, 'pr');
+    toast(`🏆 Neuer PR! ${ex.name}: ${fmtSet(ex, w, r)} (vorher ${fmtSet(ex, prevBest.w, prevBest.r)})`, 'pr');
   }
   startRest(S.settings.rest || DEFAULT_REST);
   save(); render();
@@ -1212,9 +1240,9 @@ async function finishWorkout(){
   // PRs: bester Satz dieses Trainings übertrifft den bisherigen Bestwert
   const prList = [];
   for(const e of done){
-    const ex = getEx(e.exId), best = Math.max(...e.sets.map(s => e1rm(loadOf(ex, s.w), s.r)));
-    const prev = beforeBests[e.exId];
-    if(prev && best > prev.e1rm + 0.01 && !wk.prs.includes(e.exId)){ wk.prs.push(e.exId); prList.push({ ex, best, diff:best - prev.e1rm }); }
+    const ex = getEx(e.exId), top = e.sets.reduce((a, s) => e1rm(loadOf(ex, s.w), s.r) > e1rm(loadOf(ex, a.w), a.r) ? s : a);
+    const best = e1rm(loadOf(ex, top.w), top.r), prev = beforeBests[e.exId];
+    if(prev && best > prev.e1rm + 0.01 && !wk.prs.includes(e.exId)){ wk.prs.push(e.exId); prList.push({ ex, top, prev }); }
   }
   S.workouts.push(wk);
   ui.pendingWidgetSync = !!S.settings.widgetSync; // nach dem Schließen der Zusammenfassung ans Widget senden
@@ -1243,7 +1271,7 @@ async function finishWorkout(){
         ${badge(u.from, 40)}<span class="arrow">${icon('right').replace('<svg', '<svg width="20" height="20"')}</span><span class="newb">${badge(u.to, 52)}</span>
         <div class="grow"><div class="li-t">${u.name}</div><div class="small" style="color:${RANKS[u.to].color};font-weight:800">${RANKS[u.from].name} → ${RANKS[u.to].name}</div></div></div>`).join('')}` : ''}
       ${prList.length ? `<div class="section-t">Neue PRs</div>${prList.map(p => `<div class="pr-line"><span style="font-size:22px">🏆</span><div class="grow">
-        <div class="li-t">${esc(p.ex.name)}</div><div class="small muted">${fmt(p.best)} kg geschätztes 1RM</div></div><b style="color:var(--gold)">+${fmt(p.diff)}</b></div>`).join('')}` : ''}
+        <div class="li-t">${esc(p.ex.name)}</div><div class="small muted">vorher ${fmtSet(p.ex, p.prev.w, p.prev.r)}</div></div><b style="color:var(--gold)">${fmtSet(p.ex, p.top.w, p.top.r)}</b></div>`).join('')}` : ''}
       ${!ups.length && !prList.length ? `<p class="muted" style="text-align:center;margin:18px 0">Keine neuen Rekorde heute – aber jeder Satz zählt. Weiter so!</p>` : ''}
       <button class="btn primary" style="margin-top:16px" data-action="sheet-close">Fertig</button>`;
   });
@@ -1358,7 +1386,7 @@ function openLibrary(){
     MUSCLE_IDS.forEach(m => {
       const items = BUILTIN_EXERCISES.filter(e => e.p === m);
       html += `<div class="grp-t">${MUSCLES[m].name}</div>` + items.map(e => `<div class="list-item"><div class="grow"><div class="li-t">${esc(e.name)}</div>
-        <div class="li-s">Gold ab ${fmt(thresholdsOf(e)[2], 2)}× KG${e.s.length ? ' · + ' + e.s.map(x => MUSCLES[x].name).join(', ') : ''}</div></div></div>`).join('');
+        <div class="li-s">Gold: ${fmtSet(e, neededFor(e, 3, 10).w, neededFor(e, 3, 10).r)}${e.s.length ? ' · + ' + e.s.map(x => MUSCLES[x].name).join(', ') : ''}</div></div></div>`).join('');
     });
     return html;
   });
@@ -1402,23 +1430,29 @@ function openMuscle(m){
       <div class="small muted" style="font-weight:700">AKTUELLER RANG</div>
       <div style="font-size:28px;font-weight:900;color:${RANKS[idx].color}">${RANKS[idx].name}</div>
       ${info.exId ? `<div class="small muted">über ${esc(getEx(info.exId).name)}${info.primary ? '' : ' (sekundär, ½)'}</div>` : '<div class="small muted">Noch nicht trainiert</div>'}</div></div>`;
+    const refBest = st.bests[ref.id], R = repsOf(refBest);
     if(idx < RANKS.length - 1){
-      const need = neededFor(ref, idx + 1);
+      const need = neededFor(ref, idx + 1, R);
+      const alt = neededFor(ref, idx + 1, R >= 8 ? 5 : 10);
       html += `<div class="card" style="margin-top:16px;background:var(--surface2)">
         <div class="row small" style="font-weight:700;margin-bottom:8px"><span style="color:${RANKS[idx].color}">${RANKS[idx].name}</span><span class="grow"></span>
         <span class="muted">${Math.round(rankFrac(sc) * 100)} %</span><span class="grow"></span><span style="color:${RANKS[idx+1].color}">${RANKS[idx+1].name}</span></div>
         <div class="bar" style="height:10px"><i style="width:${rankFrac(sc) * 100}%"></i></div>
-        <p style="margin:12px 0 0">Für <b style="color:${RANKS[idx+1].color}">${RANKS[idx+1].name}</b> brauchst du <b>${ref.bw ? (need.one > 0 ? `KG + ${fmtKg(need.one)}` : 'dein Körpergewicht') : fmtKg(need.one)}</b> (1RM) bei <b>${esc(ref.name)}</b>
-        – oder z. B. <b>${ref.bw ? `KG + ${fmt(need.five)} kg` : fmtKg(need.five)} × ${need.reps}</b>.</p></div>`;
+        <div class="row" style="margin-top:14px;gap:10px;align-items:stretch">
+          <div class="grow" style="background:var(--surface);border-radius:14px;padding:10px 12px"><div class="small muted">Dein Bestwert</div>
+            <b style="font-size:18px">${refBest ? fmtSet(ref, refBest.w, refBest.r) : '–'}</b></div>
+          <div class="grow" style="background:var(--surface);border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 0 1.5px ${RANKS[idx+1].color}"><div class="small" style="color:${RANKS[idx+1].color};font-weight:700">Für ${RANKS[idx+1].name}</div>
+            <b style="font-size:18px">${fmtSet(ref, need.w, need.r)}</b></div>
+        </div>
+        <p class="small muted" style="margin:10px 0 0">bei <b style="color:var(--text)">${esc(ref.name)}</b> · oder ${fmtSet(ref, alt.w, alt.r)}</p></div>`;
     } else html += `<div class="card" style="margin-top:16px;background:var(--surface2);text-align:center">👑 Maximaler Rang erreicht!</div>`;
 
-    // Rang-Leiter der Referenzübung
-    const th = thresholdsOf(ref);
-    html += `<div class="section-t">Rang-Leiter · ${esc(ref.name)}</div><div class="card"><div class="ladder">
-      ${th.map((t, i) => { const r = RANKS[i+1], cur = rankIdx(st.bests[ref.id] ? scoreFor(ref, st.bests[ref.id].e1rm) : 0) === i + 1;
-        const kg = t * bw() - (ref.bw ? bw() : 0);
-        return `${badge(i+1, 26)}<span class="${cur ? 'cur' : ''}" style="color:${cur ? r.color : 'inherit'}">${r.name}${cur ? ' ← du' : ''}</span><span class="muted">${fmt(t, 2)}× · ${ref.bw ? (kg > 0 ? 'KG+' + fmt(roundUp(kg)) : 'KG') : fmt(roundUp(kg))} kg</span>`; }).join('')}
-      </div></div>`;
+    // Rang-Leiter der Referenzübung (in der Wiederholungszahl des eigenen Bestsatzes)
+    const curRank = refBest ? rankIdx(scoreFor(ref, refBest.e1rm)) : 0;
+    html += `<div class="section-t">Rang-Leiter · ${esc(ref.name)}<span class="small dim" style="text-transform:none">bei ${R} Wdh.</span></div><div class="card"><div class="ladder">
+      ${RANKS.slice(1).map((r, i) => { const n = neededFor(ref, i + 1, R), reached = curRank >= i + 1;
+        return `${badge(i+1, 26)}<span style="color:${reached ? r.color : 'inherit'};font-weight:${reached ? 800 : 500}">${r.name}${curRank === i + 1 ? ' ← du' : ''}</span><span class="${reached ? '' : 'muted'}" style="font-weight:700">${reached ? '✓ ' : ''}${fmtSet(ref, n.w, n.r)}</span>`; }).join('')}
+      </div>${refBest ? `<div class="small muted" style="margin-top:12px">Du: ${fmtSet(ref, refBest.w, refBest.r)}</div>` : ''}</div>`;
 
     // Zugehörige Übungen
     const sec = allExercises().filter(e => (e.s || []).includes(m) && st.bests[e.id]);
@@ -1427,7 +1461,7 @@ function openMuscle(m){
     html += `<div class="section-t">Zugehörige Übungen</div><div class="card" style="padding:4px 14px">`;
     html += rows.map(({ e, prim: p }) => { const b = st.bests[e.id]; const i = b ? rankIdx(scoreFor(e, b.e1rm)) : 0;
       return `<div class="pr-row">${badge(i, 30)}<div class="grow"><div class="li-t">${esc(e.name)} ${p ? '' : '<span class="chip" style="padding:1px 6px;font-size:10px">½</span>'}</div>
-        <div class="li-s">${b ? `${fmtSet(e, b.w, b.r)} · 1RM ${fmtKg(b.e1rm)}` : 'Noch kein Eintrag'}</div></div>${b ? rankChip(i) : ''}</div>`; }).join('');
+        <div class="li-s">${b ? `Bestwert: ${fmtSet(e, b.w, b.r)}` : 'Noch kein Eintrag'}</div></div>${b ? rankChip(i) : ''}</div>`; }).join('');
     html += `</div>`;
     return html;
   });
@@ -1640,6 +1674,7 @@ const ACTIONS = {
   },
 
   // Fortschritt
+  'chart-mode': d => { ui.chartMode = d.m; render(); },
   'cal': d => { ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + (+d.d), 1); render(); },
 
   // Einstellungen
