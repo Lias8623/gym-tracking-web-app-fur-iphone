@@ -396,11 +396,20 @@ const RANK_THRESHOLDS = {
 
 /**
  * FESTE Schwellen in kg (geschätztes 1RM), unabhängig vom Körpergewicht.
- * Für Maschinen mit kleinem Gewichtsstapel: Die Bauchmaschine geht nur bis ca. 22 kg,
- * Elite = 22 kg × 20 Wdh. Der Schwierigkeitsfaktor gilt hier NICHT.
+ * Für Maschinen mit kleinem Gewichtsstapel. Der Schwierigkeitsfaktor gilt hier NICHT.
+ * Bauchmaschine (max. 20 kg):
+ *   Bronze 10 kg × 10 · Silber 13 kg × 10 · Gold 17 kg × 10 · Platin 20 kg × 12 · Diamant 20 kg × 16 · Elite 20 kg × 20
  */
 const ABSOLUTE_THRESHOLDS = {
-  abmachine:  [12, 17, 22, 27, 32, 36],
+  abmachine:  [13, 17.5, 22.5, 28, 30.5, 33],
+};
+
+/**
+ * Höchstes Gewicht, das es an einer Maschine gibt (kg). Braucht ein Rang mehr,
+ * zeigt die App stattdessen, wie viele Wiederholungen du mit diesem Gewicht schaffen musst.
+ */
+const MAX_WEIGHT = {
+  abmachine:  20,
 };
 
 /**
@@ -711,6 +720,8 @@ function setFor(ex, target1rm, reps){
     w -= bw();
     if(w <= 0) return { w:0, r:clamp(Math.ceil(30 * (target1rm / bw() - 1)), 1, 20) };
   }
+  const max = MAX_WEIGHT[ex.id];
+  if(max && roundUp(w) > max) return { w:max, r:clamp(Math.ceil(30 * (target1rm / max - 1)), 1, 20) };
   return { w:roundUp(Math.max(0, w)), r };
 }
 /** Wiederholungszahl, in der Ziele angezeigt werden: die vom eigenen Bestsatz, sonst 10. */
